@@ -1,0 +1,4 @@
+# claude-progress.txt
+# Append-only. Keep it short.
+
+- (2026-02-04) Initialized harness files.

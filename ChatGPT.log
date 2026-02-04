@@ -1,0 +1,384 @@
+以下は、**勉強会向け（10〜20分）**にそのまま使える「デモ構成」と、「Harnessが刺さるコンテキスト」「良し悪し」「最小構成のコード（導入前後）」を**ひとつのパッケージ**としてまとめたものです。
+
+> ここで言うHarnessは「Claude Codeを**長距離タスクでも崩れにくく**するために、成果・進捗・検証を**ファイルとGitとフックで外部化**して回す枠組み」のこと。
+> Anthropicの“長時間稼働エージェント”の設計（initializer / coding agent、progressログ、feature list、git運用）をベースにしています。([Anthropic][1])
+
+---
+
+## 1) 10〜20分デモ構成（話す台本つき）
+
+### ゴール（冒頭30秒で言うやつ）
+
+* 「Claude Codeは強い。でも**長いタスク**や**複数セッション**だと崩れる」
+* 「Harnessは、**“崩れ方”を想定して先に手当て**する仕組み」
+* 「今日は *導入前→導入後* を同じリポジトリで見せる」
+
+（背景：コンテキストが切れると“次のセッションは記憶ゼロ”になり、**途中で投げる/やり残し/勝手に完了宣言**が起こる、という問題意識）([Anthropic][1])
+
+---
+
+### 10分版（最短）
+
+**0:00–1:30｜問題提起**
+
+* 「何も仕組みがないと、やりっぱなし・テスト未確認・コミット無しが起きる」
+* “長時間稼働エージェント問題”として、**セッション断絶**が根っこ（比喩：引き継ぎ無しのシフト）([Anthropic][1])
+
+**1:30–4:30｜導入前デモ（痛み）**
+
+* 例：小さい改善タスクを依頼（例：`/health`追加 + テスト通す）
+* ありがち事故を“見せる”
+
+  * 変更が広がる
+  * テスト走らせずに「できました」
+  * コミットなしで止まる
+
+**4:30–8:30｜導入後デモ（Harnessの核）**
+
+* 追加するものは3つだけ：
+
+  1. `feature_list.json`（やることの定義）
+  2. `claude-progress.txt`（引き継ぎログ）
+  3. `init.sh`（起動・検証のワンコマンド化）
+* initializerが最初にこの“足場”を作り、その後のcoding agentが**1機能ずつ進め、Gitに積む**、という型を説明([Anthropic][1])
+
+**8:30–10:00｜締め**
+
+* 「Harnessは“賢さ”を上げるというより、**壊れにくさ**を上げる」
+
+---
+
+### 15〜20分版（おすすめ：フックまで見せる）
+
+**0:00–1:30｜問題提起**（同上）
+
+**1:30–5:30｜導入前→失敗パターンを言語化**
+
+* Anthropicが挙げてる失敗：
+
+  * 1発で全部やろうとして途中でコンテキスト切れ→次セッションが推測地獄([Anthropic][1])
+  * ある程度進むと「もう終わってる」宣言しがち([Anthropic][1])
+
+**5:30–12:00｜Harness導入（Artifacts + Git運用）**
+
+* `feature_list.json` は **JSONでpasses管理**（Markdownより壊しにくい、編集ルールを強く縛る）([Anthropic][1])
+* 各セッション冒頭に
+
+  * progress / git log / feature list を読む
+  * `init.sh`で必ず起動・基本検証
+  * 1機能だけ進める
+    をやる（“毎回の儀式”）([Anthropic][1])
+
+**12:00–17:00｜Hooksで“強制力”を足す（ここが盛り上がる）**
+
+* hooksは `.claude/settings.json` 等に定義できる([Claude Code][2])
+* Stop hookは**exit code 2**で“停止をブロック”できる（＝「テスト通してコミットするまで帰れない」門番にできる）([Claude Code][2])
+
+**17:00–20:00｜良し悪し + 次の一手**
+
+* 良い：再現性・監査性・引き継ぎ・品質
+* 悪い：導入コスト・摩擦・フックが危険になり得る（後述）
+
+---
+
+## 2) Harnessを最大限活用するコンテキスト（刺さる条件）
+
+### A. “長距離”タスク（複数セッション前提）
+
+* 1回で終わらない機能開発、移行、リファクタ、調査→実装→検証の連鎖
+* **セッションが切れると記憶がゼロ**なので、進捗・要件・検証を**ファイルとGitに外部化**するのが効く([Anthropic][1])
+
+### B. “完了条件”が曖昧で事故りやすい
+
+* 「いい感じにして」系
+  → feature list（E2E手順つき）に落として “doneの定義” を固定([Anthropic][1])
+
+### C. “安全・権限・機密”が絡む
+
+* `.env`/認証鍵/請求情報/本番設定を触らせたくない
+  → Claude Codeは設定で読み取り拒否パターンを定義できる([Claude Code][3])
+  → さらにPreToolUse hookでブロックや差し替えも可能([Claude Code][2])
+
+### D. チームで回す（属人化を嫌う）
+
+* `CLAUDE.md` は起動時に読まれる“メモリファイル”として扱える（チーム標準・やり方を固定）([Claude Code][3])
+
+---
+
+## 3) Harnessの良し悪し（現実ベース）
+
+### 良いところ（得られるもの）
+
+* **セッション断絶に強い**：progressログ＋git履歴で“引き継ぎ”が成立([Anthropic][1])
+* **やり過ぎ防止**：1機能ずつ進める型で暴走しにくい([Anthropic][1])
+* **完了のごまかし対策**：passesを“テスト後だけ”に縛れる([Anthropic][1])
+* **強制力**：Stop hook を門番にできる（exit code 2で停止ブロック）([Claude Code][2])
+
+### 悪いところ（コストと落とし穴）
+
+* **最初の儀式が増える**：feature list / progress / init / commit を回す分、雑にやると辛い
+* **創造性・探索が窮屈に感じることがある**（特にPoC初期）
+* **Hooksは強力＝危険にもなる**
+  例：コミュニティ実装でも「hookは危険。使う前にコード確認してね」と明示されてる([GitHub][4])
+* **LLMベース評価（prompt hook）の不確実性**
+  例：出力フォーマットを保証できず期待通り動かないことがある、という注意もある([GitHub][4])
+  → “判定の最後”は、できれば **テスト/静的解析/差分チェック**みたいな機械判定に寄せるのが安定
+
+---
+
+## 4) 最小構成のHarness：導入前→導入後（コードサンプル）
+
+ここからは「**最小の型**」だけ載せます。
+狙いは **“1機能ずつ進めて、壊して帰らない”**。
+
+---
+
+# 導入前（Harnessなし）
+
+* ルール：特になし
+* 実行：ターミナルでClaude Codeを起動して、そのまま依頼
+
+例（雰囲気）：
+
+```txt
+claude
+> /health を追加してテストも通して。ついでにログ整備も。
+```
+
+**起こりがち**
+
+* 変更が増える
+* テスト未実行で完了宣言
+* コミットなしで止まる
+  （＝次セッションが引き継げない）
+
+---
+
+# 導入後（最小Harnessあり）
+
+## 追加するファイル構成
+
+```txt
+.
+├─ CLAUDE.md
+├─ scripts/
+│  └─ init.sh
+├─ harness/
+│  ├─ feature_list.json
+│  └─ claude-progress.txt
+└─ .claude/
+   ├─ settings.json
+   └─ hooks/
+      └─ stop_gate.sh
+```
+
+---
+
+## 1) `CLAUDE.md`（“型”を固定するメモリ）
+
+Claude Codeの「メモリファイル（起動時に読む指示）」として使える前提の設計です。([Claude Code][3])
+
+```md
+# Working Agreement (Harness)
+
+## Session start ritual
+1. Read `harness/claude-progress.txt`
+2. Read `harness/feature_list.json`
+3. Run `./scripts/init.sh` (must pass)
+
+## How to work
+- Work on exactly ONE feature (the highest-priority `passes=false` item).
+- Do not edit/remove tests to “make it pass”.
+- After implementing: run `./scripts/init.sh` again.
+- Only then set that feature’s `passes` to `true`.
+
+## Session end
+- Append a short note to `harness/claude-progress.txt`
+- Make a git commit with a descriptive message.
+- Keep the repo in a merge-ready state (no broken tests).
+```
+
+---
+
+## 2) `harness/feature_list.json`（Doneの定義）
+
+Anthropicの例でも、featureの状態を `passes` で管理し、**“編集していいのはpassesだけ”**のように強く縛るのがポイントでした。JSONがMarkdownより壊れにくい、という話もここ。([Anthropic][1])
+
+```json
+[
+  {
+    "id": "health-endpoint",
+    "category": "functional",
+    "description": "GET /health returns 200 with {\"status\":\"ok\"}",
+    "steps": [
+      "Start server",
+      "GET /health",
+      "Expect HTTP 200",
+      "Expect JSON body status=ok"
+    ],
+    "passes": false
+  },
+  {
+    "id": "basic-test",
+    "category": "testing",
+    "description": "Unit/E2E test exists for /health",
+    "steps": [
+      "Run test suite",
+      "Verify /health test exists and passes"
+    ],
+    "passes": false
+  }
+]
+```
+
+---
+
+## 3) `harness/claude-progress.txt`（引き継ぎログ）
+
+Anthropicの例では progress ファイル＋git log を毎回読むことで、次セッションが“現状把握”しやすくなる設計でした。([Anthropic][1])
+
+```txt
+# claude-progress.txt
+# Append-only. Keep it short.
+
+- (YYYY-MM-DD) Initialized harness files.
+- (YYYY-MM-DD) [WIP] Implemented /health handler, tests pending.
+```
+
+---
+
+## 4) `scripts/init.sh`（起動・検証をワンコマンド化）
+
+Anthropic例でも `init.sh` を置き、毎セッション冒頭に動かすのが重要でした。([Anthropic][1])
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+echo "== init: sanity checks =="
+git status --porcelain || true
+
+# Install deps (projectに合わせてどれか1つに寄せてOK)
+if [ -f package-lock.json ]; then
+  npm ci
+fi
+
+# Run tests (同様にプロジェクトに合わせて一本化推奨)
+if [ -f package.json ]; then
+  npm test
+fi
+
+# Stamp (Stop hookが参照)
+mkdir -p .claude
+date -Iseconds > .claude/last_test_passed
+
+echo "== init: OK =="
+```
+
+---
+
+## 5) `.claude/settings.json`（Stop hookで“帰れない門番”）
+
+hooksは `.claude/settings.json` などで定義できます。([Claude Code][2])
+Stop hookは **exit code 2** で“停止をブロック”できます。([Claude Code][2])
+
+さらに、機密ファイルの読み取り拒否は `permissions.deny` で設定できます。([Claude Code][3])
+
+```json
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(./secrets/**)"
+    ]
+  },
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"$CLAUDE_PROJECT_DIR\"/.claude/hooks/stop_gate.sh"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+> `$CLAUDE_PROJECT_DIR` を使うと、Claudeの現在ディレクトリに依存せずプロジェクト内スクリプトを呼べます。([Claude Code][2])
+
+---
+
+## 6) `.claude/hooks/stop_gate.sh`（未検証・未コミットならブロック）
+
+* 条件を満たさないと **stderrに理由を書いて exit 2**
+* Stopイベントは exit 2 で停止がブロックされ、Claudeにフィードバックされます([Claude Code][2])
+
+```bash
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "${CLAUDE_PROJECT_DIR:-.}"
+
+# 直近でテスト通した印がないなら止めない
+if [ ! -f .claude/last_test_passed ]; then
+  echo "Harness gate: tests not verified. Run ./scripts/init.sh before stopping." >&2
+  exit 2
+fi
+
+# 変更が大きいのにコミットしてなければ止めない（閾値は好みで）
+changed_files="$(git diff --name-only | wc -l | tr -d ' ')"
+if [ "${changed_files}" -ge 5 ]; then
+  echo "Harness gate: ${changed_files} files changed without commit. Commit your progress before stopping." >&2
+  exit 2
+fi
+
+# OK
+exit 0
+```
+
+---
+
+## オプション：既製の軽量Harnessを使う（npx）
+
+「自作は後でいいから、まず体験したい」なら、コミュニティ実装の軽量ツールもあります。
+例：`npx -y @aotoki/ccharness ...` でhookコマンドを呼べる・guard commit等がある。([GitHub][4])
+ただし **hookは危険になり得るので、導入前にコード確認**が明示されています。([GitHub][4])
+
+---
+
+## 5) デモ用“進行表”（当日の手順が迷子にならないやつ）
+
+### 事前準備（当日までに）
+
+* 小さいリポジトリ（テストがある/もしくは簡単に追加できる）
+* 依頼タスクを2つに絞る（例：`/health` + テスト）
+* Harness導入は **上の5ファイル**だけでOK（動くこと優先）
+
+### 当日のコマンド例（流れ）
+
+1. 導入前：普通に依頼 → 雑に終わる様子を見せる
+2. Harness導入：ファイルを追加して `git commit -m "chore: add harness scaffolding"`
+3. 導入後：同じ依頼を出す
+4. Stop gate に引っかかる → 「テストしてコミットしてから止まれ」と促される
+5. “ちゃんと片付けて帰る”状態で終わる
+
+---
+
+必要なら、この最小構成をベースにして、勉強会の参加者向けに
+
+* **配布用テンプレ（コピペできるフォルダ一式）**
+* **デモ台本（話す文 + 画面でやることチェックリスト）**
+* もう一段上の **「review rubric + prompt hook（Stop/SubagentStop）」** 設計（ただし不確実性も一緒に扱う）
+
+まで、まるっと書き起こすよ。どのスタイルでやる？（社内勉強会っぽく真面目／ゆるめハンズオン／ライブコーディング中心、みたいな）
+
+[1]: https://www.anthropic.com/engineering/effective-harnesses-for-long-running-agents "Effective harnesses for long-running agents \ Anthropic"
+[2]: https://code.claude.com/docs/ja/hooks "Hooksリファレンス - Claude Code Docs"
+[3]: https://code.claude.com/docs/ja/settings "Claude Code の設定 - Claude Code Docs"
+[4]: https://github.com/elct9620/ccharness "GitHub - elct9620/ccharness: A lightweight harness for Claude Code"

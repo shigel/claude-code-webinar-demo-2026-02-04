@@ -1,0 +1,633 @@
+
+ ▐▛███▜▌   Claude Code v2.1.2
+▝▜█████▛▘  Sonnet 4.5 · Claude Max
+  ▘▘ ▝▝    ~/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04
+──────────────────────────────────────────────────────────────────────────────────────────────────────── Ctrl+E to hide 161 previous messages ────────────────────────────────────────────────────────────────────────────────────────────────────────
+
+❯ /health を追加してテストも通して。ついでにログ整備も。 
+
+⏺ I'll help you add a /health endpoint with tests and improve logging. Let me start by following the session start ritual.                                                                                02:26 PM  claude-sonnet-4-5-20250929
+
+⏺ Read(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/claude-progress.txt)
+  ⎿  Read 5 lines
+
+⏺ Read(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/feature_list.json)
+  ⎿  Read 25 lines
+
+⏺ Bash(./scripts/init.sh) timeout: 1m 0s
+  ⎿  == init: sanity checks ==                                           
+     == init: OK ==
+     fatal: not a git repository (or any of the parent directories): .git
+     fatal: not a git repository (or any of the parent directories): .git
+
+⏺ Search(pattern: "**/*.{js,ts,py,go,java,rb}")
+  ⎿  Found 0 files
+
+⏺ Search(pattern: "**/*.json")
+  ⎿  Found 3 files                                                                                                           
+     /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/.claude/settings.json
+     /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/.claude/settings.local.json
+     /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/feature_list.json
+
+⏺ Bash(ls -la)
+  ⎿  total 8                                                         
+     drwxr-xr-x@  6 saito.t-kst.com  staff  192  2  4 13:30 .
+     drwxr-xr-x  14 saito.t-kst.com  staff  448  2  4 14:25 ..
+     drwxr-xr-x@  6 saito.t-kst.com  staff  192  2  4 14:27 .claude
+     -rw-r--r--@  1 saito.t-kst.com  staff  585  2  4 13:30 CLAUDE.md
+     drwxr-xr-x@  4 saito.t-kst.com  staff  128  2  4 13:30 harness
+     drwxr-xr-x@  3 saito.t-kst.com  staff   96  2  4 13:30 scripts
+
+⏺ Bash(find . -type f -name "*.sh" -o -name "*.md" -o -name "*.txt" | head -20)
+  ⎿  ./.claude/hooks/stop_gate.sh 
+     ./harness/claude-progress.txt
+     ./scripts/init.sh
+     ./CLAUDE.md
+
+⏺ Read(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/scripts/init.sh)
+  ⎿  Read 24 lines
+
+⏺ Write(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/package.json)
+  ⎿  Wrote 28 lines to /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/package.json
+     {
+       "name": "ai-driven-pm-pdm",
+       "version": "1.0.0",
+       "description": "AI-Driven PM/PdM application with health endpoint",
+       "main": "src/server.js",
+       "scripts": {
+         "start": "node src/server.js",
+         "test": "jest --coverage",
+         "test:watch": "jest --watch"
+       },
+       "keywords": ["health", "api"],
+       "author": "",
+       "license": "ISC",
+       "dependencies": {
+         "express": "^4.18.2",
+         "winston": "^3.11.0"
+       },
+       "devDependencies": {
+         "jest": "^29.7.0",
+         "supertest": "^6.3.3"
+       },
+       "jest": {
+         "testEnvironment": "node",
+         "coveragePathIgnorePatterns": ["/node_modules/"],
+         "testMatch": ["**/__tests__/**/*.js", "**/?(*.)+(spec|test).js"]
+       }
+     }
+
+
+⏺ Bash(mkdir -p src)
+  ⎿  (No content)
+
+⏺ Write(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/logger.js)
+  ⎿  Wrote 27 lines to /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/logger.js
+     const winston = require('winston');
+
+     const logger = winston.createLogger({
+       level: process.env.LOG_LEVEL || 'info',
+       format: winston.format.combine(
+         winston.format.timestamp({
+           format: 'YYYY-MM-DD HH:mm:ss'
+         }),
+         winston.format.errors({ stack: true }),
+         winston.format.splat(),
+         winston.format.json()
+       ),
+       defaultMeta: { service: 'ai-driven-pm-pdm' },
+       transports: [
+         new winston.transports.Console({
+           format: winston.format.combine(
+             winston.format.colorize(),
+             winston.format.printf(
+               info => `${info.timestamp} ${info.level}: ${info.message}`
+             )
+           )
+         })
+       ]
+     });
+
+     module.exports = logger;
+
+
+⏺ Write(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/app.js)
+  ⎿  Wrote 43 lines to /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/app.js
+     const express = require('express');
+     const logger = require('./logger');
+
+     const app = express();
+
+     app.use(express.json());
+
+     app.use((req, res, next) => {
+       logger.info(`${req.method} ${req.path}`, {
+         method: req.method,
+         path: req.path,
+         ip: req.ip
+       });
+       next();
+     });
+
+     app.get('/health', (req, res) => {
+       const healthStatus = {
+         status: 'ok',
+         timestamp: new Date().toISOString()
+       };
+
+       logger.debug('Health check endpoint called', healthStatus);
+
+       res.status(200).json({ status: 'ok' });
+     });
+
+     app.use((req, res) => {
+       logger.warn(`Route not found: ${req.method} ${req.path}`);
+       res.status(404).json({ error: 'Not found' });
+     });
+
+     app.use((err, req, res, next) => {
+       logger.error('Unhandled error', {
+         error: err.message,
+         stack: err.stack,
+         path: req.path
+       });
+       res.status(500).json({ error: 'Internal server error' });
+     });
+
+     module.exports = app;
+
+
+⏺ Write(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/server.js)
+  ⎿  Wrote 27 lines to /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/src/server.js
+     const app = require('./app');
+     const logger = require('./logger');
+
+     const PORT = process.env.PORT || 3000;
+
+     const server = app.listen(PORT, () => {
+       logger.info(`Server started on port ${PORT}`, { port: PORT });
+     });
+
+     process.on('SIGTERM', () => {
+       logger.info('SIGTERM signal received: closing HTTP server');
+       server.close(() => {
+         logger.info('HTTP server closed');
+         process.exit(0);
+       });
+     });
+
+     process.on('SIGINT', () => {
+       logger.info('SIGINT signal received: closing HTTP server');
+       server.close(() => {
+         logger.info('HTTP server closed');
+         process.exit(0);
+       });
+     });
+
+     module.exports = server;
+
+
+⏺ Bash(mkdir -p __tests__)
+  ⎿  (No content)
+
+⏺ Write(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/__tests__/health.test.js)
+  ⎿  Wrote 48 lines to /Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/__tests__/health.test.js
+     const request = require('supertest');
+     const app = require('../src/app');
+
+     describe('GET /health', () => {
+       it('should return 200 status code', async () => {
+         const response = await request(app).get('/health');
+         expect(response.status).toBe(200);
+       });
+
+       it('should return JSON content type', async () => {
+         const response = await request(app).get('/health');
+         expect(response.headers['content-type']).toMatch(/json/);
+       });
+
+       it('should return status ok in response body', async () => {
+         const response = await request(app).get('/health');
+         expect(response.body).toHaveProperty('status');
+         expect(response.body.status).toBe('ok');
+       });
+
+       it('should return exactly the expected structure', async () => {
+         const response = await request(app).get('/health');
+         expect(response.body).toEqual({
+           status: 'ok'
+         });
+       });
+
+       it('should handle multiple concurrent requests', async () => {
+         const requests = Array(10).fill(null).map(() =>
+           request(app).get('/health')
+         );
+
+         const responses = await Promise.all(requests);
+
+         responses.forEach(response => {
+           expect(response.status).toBe(200);
+           expect(response.body.status).toBe('ok');
+         });
+       });
+     });
+
+     describe('Error handling', () => {
+       it('should return 404 for non-existent routes', async () => {
+         const response = await request(app).get('/nonexistent');
+         expect(response.status).toBe(404);
+       });
+     });
+
+
+⏺ Bash(npm install)
+  ⎿  added 382 packages, and audited 383 packages in 20s                                                                                                                                                                                        
+
+     50 packages are looking for funding
+       run `npm fund` for details
+
+     found 0 vulnerabilities
+     npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and
+     powerful.
+     npm warn deprecated supertest@6.3.4: Please upgrade to supertest v7.1.3+, see release notes at https://github.com/forwardemail/supertest/releases/tag/v7.1.3 - maintenance is supported by Forward Email @ https://forwardemail.net
+     npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at
+     exorbitant rates) by contacting i@izs.me
+     npm warn deprecated superagent@8.1.2: Please upgrade to superagent v10.2.2+, see release notes at https://github.com/forwardemail/superagent/releases/tag/v10.2.2 - maintenance is supported by Forward Email @ https://forwardemail.net
+
+⏺ Bash(npm test) timeout: 1m 0s
+  ⎿  > ai-driven-pm-pdm@1.0.0 test                                           
+     > jest --coverage
+
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /health
+     2026-02-04 14:29:49 info: GET /nonexistent
+     2026-02-04 14:29:49 warn: Route not found: GET /nonexistent
+     -----------|---------|----------|---------|---------|-------------------
+     File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+     -----------|---------|----------|---------|---------|-------------------
+     All files  |    90.9 |      100 |      80 |    90.9 |
+      app.js    |   88.88 |      100 |      75 |   88.88 | 34-39
+      logger.js |     100 |      100 |     100 |     100 |
+     -----------|---------|----------|---------|---------|-------------------
+     PASS __tests__/health.test.js
+       GET /health
+         ✓ should return 200 status code (56 ms)
+         ✓ should return JSON content type (11 ms)
+         ✓ should return status ok in response body (9 ms)
+         ✓ should return exactly the expected structure (8 ms)
+         ✓ should handle multiple concurrent requests (30 ms)
+       Error handling
+         ✓ should return 404 for non-existent routes (23 ms)
+
+     Test Suites: 1 passed, 1 total
+     Tests:       6 passed, 6 total
+     Snapshots:   0 total
+     Time:        4.709 s
+     Ran all test suites.
+
+⏺ Bash(./scripts/init.sh) timeout: 1m 0s
+  ⎿  == init: sanity checks ==                                                                                                                                                                                                                  
+
+     added 382 packages, and audited 383 packages in 5s
+
+     50 packages are looking for funding
+       run `npm fund` for details
+
+     found 0 vulnerabilities
+
+     > ai-driven-pm-pdm@1.0.0 test
+     > jest --coverage
+
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /health
+     2026-02-04 14:30:18 info: GET /nonexistent
+     2026-02-04 14:30:18 warn: Route not found: GET /nonexistent
+     -----------|---------|----------|---------|---------|-------------------
+     File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+     -----------|---------|----------|---------|---------|-------------------
+     All files  |    90.9 |      100 |      80 |    90.9 |
+      app.js    |   88.88 |      100 |      75 |   88.88 | 34-39
+      logger.js |     100 |      100 |     100 |     100 |
+     -----------|---------|----------|---------|---------|-------------------
+     == init: OK ==
+     fatal: not a git repository (or any of the parent directories): .git
+     fatal: not a git repository (or any of the parent directories): .git
+     npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and
+     powerful.
+     npm warn deprecated supertest@6.3.4: Please upgrade to supertest v7.1.3+, see release notes at https://github.com/forwardemail/supertest/releases/tag/v7.1.3 - maintenance is supported by Forward Email @ https://forwardemail.net
+     npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at
+     exorbitant rates) by contacting i@izs.me
+     npm warn deprecated superagent@8.1.2: Please upgrade to superagent v10.2.2+, see release notes at https://github.com/forwardemail/superagent/releases/tag/v10.2.2 - maintenance is supported by Forward Email @ https://forwardemail.net
+     PASS __tests__/health.test.js
+       GET /health
+         ✓ should return 200 status code (56 ms)
+         ✓ should return JSON content type (8 ms)
+         ✓ should return status ok in response body (8 ms)
+         ✓ should return exactly the expected structure (4 ms)
+         ✓ should handle multiple concurrent requests (37 ms)
+       Error handling
+         ✓ should return 404 for non-existent routes (6 ms)
+
+     Test Suites: 1 passed, 1 total
+     Tests:       6 passed, 6 total
+     Snapshots:   0 total
+     Time:        1.252 s, estimated 5 s
+     Ran all test suites.
+
+⏺ Read(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/feature_list.json)
+  ⎿  Read 25 lines
+
+⏺ Update(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/feature_list.json)
+  ⎿  Added 2 lines, removed 2 lines                                                                                                                                                                                                            
+       9         "Expect HTTP 200",                                                                                                                                                                                                            
+      10         "Expect JSON body status=ok"                                                                                                                                                                                                  
+      11       ],                                                                                                                                                                                                                              
+      12 -    "passes": false                                                                                                                                                                                                                  
+      12 +    "passes": true                                                                                                                                                                                                                   
+      13     },                                                                                                                                                                                                                                
+      14     {                                                                                                                                                                                                                                 
+      15       "id": "basic-test",                                                                                                                                                                                                             
+     ...
+      19         "Run test suite",                                                                                                                                                                                                             
+      20         "Verify /health test exists and passes"                                                                                                                                                                                       
+      21       ],                                                                                                                                                                                                                              
+      22 -    "passes": false                                                                                                                                                                                                                  
+      22 +    "passes": true                                                                                                                                                                                                                   
+      23     }                                                                                                                                                                                                                                 
+      24   ]                                                                                                                                                                                                                                   
+
+⏺ Read(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/claude-progress.txt)
+  ⎿  Read 5 lines
+
+⏺ Update(/Users/saito.t-kst.com/git/shigel/AI-Driven-PM-PdM-2026-02-04/AI-Driven-PM-PdM-2026-02-04-04/harness/claude-progress.txt)
+  ⎿  Added 1 line                                                                                                                                                                                                                              
+      2   # Append-only. Keep it short.                                                                                                                                                                                                        
+      3                                                                                                                                                                                                                                        
+      4   - (2026-02-04) Initialized harness files.                                                                                                                                                                                            
+      5 + - (2026-02-04) Implemented /health endpoint with Express. Added Winston logging (request/error/404). Created comprehensive tests (6 passing). Both features now pass.                                                                
+
+⏺ Bash(./scripts/init.sh) timeout: 1m 0s
+  ⎿  == init: sanity checks ==                                                                                                                                                                                                                  
+
+     added 382 packages, and audited 383 packages in 5s
+
+     50 packages are looking for funding
+       run `npm fund` for details
+
+     found 0 vulnerabilities
+
+     > ai-driven-pm-pdm@1.0.0 test
+     > jest --coverage
+
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /health
+     2026-02-04 14:31:24 info: GET /nonexistent
+     2026-02-04 14:31:24 warn: Route not found: GET /nonexistent
+     -----------|---------|----------|---------|---------|-------------------
+     File       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s
+     -----------|---------|----------|---------|---------|-------------------
+     All files  |    90.9 |      100 |      80 |    90.9 |
+      app.js    |   88.88 |      100 |      75 |   88.88 | 34-39
+      logger.js |     100 |      100 |     100 |     100 |
+     -----------|---------|----------|---------|---------|-------------------
+     == init: OK ==
+     fatal: not a git repository (or any of the parent directories): .git
+     fatal: not a git repository (or any of the parent directories): .git
+     npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and
+     powerful.
+     npm warn deprecated supertest@6.3.4: Please upgrade to supertest v7.1.3+, see release notes at https://github.com/forwardemail/supertest/releases/tag/v7.1.3 - maintenance is supported by Forward Email @ https://forwardemail.net
+     npm warn deprecated glob@7.2.3: Old versions of glob are not supported, and contain widely publicized security vulnerabilities, which have been fixed in the current version. Please update. Support for old versions may be purchased (at
+     exorbitant rates) by contacting i@izs.me
+     npm warn deprecated superagent@8.1.2: Please upgrade to superagent v10.2.2+, see release notes at https://github.com/forwardemail/superagent/releases/tag/v10.2.2 - maintenance is supported by Forward Email @ https://forwardemail.net
+     PASS __tests__/health.test.js
+       GET /health
+         ✓ should return 200 status code (50 ms)
+         ✓ should return JSON content type (8 ms)
+         ✓ should return status ok in response body (8 ms)
+         ✓ should return exactly the expected structure (5 ms)
+         ✓ should handle multiple concurrent requests (37 ms)
+       Error handling
+         ✓ should return 404 for non-existent routes (7 ms)
+
+     Test Suites: 1 passed, 1 total
+     Tests:       6 passed, 6 total
+     Snapshots:   0 total
+     Time:        1.127 s, estimated 2 s
+     Ran all test suites.
+
+∴ Thinking…
+
+  Perfect! Everything is passing. Let me create a summary for the user showing what was accomplished.
+
+⏺ 完了しました。/health エンドポイントを追加し、テストも全て通りました。                                                                                                                                  02:31 PM  claude-sonnet-4-5-20250929
+
+  実装内容
+
+  1. /health エンドポイント
+
+  - GET /health が {"status":"ok"} を返します (src/app.js:15-23)
+  - HTTP 200 ステータスで応答
+
+  2. ログ整備 (Winston使用)
+
+  実装したログ機能:
+  - リクエストログ: 全てのリクエストで method/path/IP を記録 (src/app.js:8-14)
+  - 404エラーログ: 存在しないルートへのアクセスを警告 (src/app.js:25-28)
+  - エラーハンドリング: 未処理エラーをスタックトレース付きで記録 (src/app.js:30-39)
+  - タイムスタンプ付き: カラー表示対応のコンソール出力 (src/logger.js)
+  - グレースフルシャットダウン: SIGTERM/SIGINT時のログ記録 (src/server.js:12-25)
+
+  3. テスト (全6件パス)
+
+  - HTTP 200ステータスコードの確認
+  - JSONレスポンス形式の確認
+  - レスポンスボディの構造検証
+  - 並行リクエストの処理確認
+  - 404エラーハンドリングテスト
+
+  カバレッジ
+
+  - Statement: 90.9%
+  - Branch: 100%
+  - Function: 80%
+  - Line: 90.9%
+
+  サーバー起動方法
+
+  npm start  # ポート3000で起動
+
+  harness/feature_list.json の両機能を passes: true に更新済みです。
+
+⏺ Ran 1 stop hook
+  ⎿  command: "$CLAUDE_PROJECT_DIR"/.claude/hooks/stop_gate.sh
+  ⎿  Stop hook error: Failed with non-blocking status code: warning: Not a git repository. Use --no-index to compare two paths outside a working tree
+  usage: git diff --no-index [<options>] <path> <path>
+
+  Diff output format options
+      -p, --patch           generate patch
+      -s, --no-patch        suppress diff output
+      -u                    generate patch
+      -U, --unified[=<n>]   generate diffs with <n> lines context
+      -W, --[no-]function-context
+                            generate diffs with <n> lines context
+      --raw                 generate the diff in raw format
+      --patch-with-raw      synonym for '-p --raw'
+      --patch-with-stat     synonym for '-p --stat'
+      --numstat             machine friendly --stat
+      --shortstat           output only the last line of --stat
+      -X, --dirstat[=<param1>,<param2>...]
+                            output the distribution of relative amount of changes for each sub-directory
+      --cumulative          synonym for --dirstat=cumulative
+      --dirstat-by-file[=<param1>,<param2>...]
+                            synonym for --dirstat=files,<param1>,<param2>...
+      --check               warn if changes introduce conflict markers or whitespace errors
+      --summary             condensed summary such as creations, renames and mode changes
+      --name-only           show only names of changed files
+      --name-status         show only names and status of changed files
+      --stat[=<width>[,<name-width>[,<count>]]]
+                            generate diffstat
+      --stat-width <width>  generate diffstat with a given width
+      --stat-name-width <width>
+                            generate diffstat with a given name width
+      --stat-graph-width <width>
+                            generate diffstat with a given graph width
+      --stat-count <count>  generate diffstat with limited lines
+      --[no-]compact-summary
+                            generate compact summary in diffstat
+      --binary              output a binary diff that can be applied
+      --[no-]full-index     show full pre- and post-image object names on the "index" lines
+      --[no-]color[=<when>] show colored diff
+      --ws-error-highlight <kind>
+                            highlight whitespace errors in the 'context', 'old' or 'new' lines in the diff
+      -z                    do not munge pathnames and use NULs as output field terminators in --raw or --numstat
+      --[no-]abbrev[=<n>]   use <n> digits to display object names
+      --src-prefix <prefix> show the given source prefix instead of "a/"
+      --dst-prefix <prefix> show the given destination prefix instead of "b/"
+      --line-prefix <prefix>
+                            prepend an additional prefix to every line of output
+      --no-prefix           do not show any source or destination prefix
+      --default-prefix      use default prefixes a/ and b/
+      --inter-hunk-context <n>
+                            show context between diff hunks up to the specified number of lines
+      --output-indicator-new <char>
+                            specify the character to indicate a new line instead of '+'
+      --output-indicator-old <char>
+                            specify the character to indicate an old line instead of '-'
+      --output-indicator-context <char>
+                            specify the character to indicate a context instead of ' '
+
+  Diff rename options
+      -B, --break-rewrites[=<n>[/<m>]]
+                            break complete rewrite changes into pairs of delete and create
+      -M, --find-renames[=<n>]
+                            detect renames
+      -D, --irreversible-delete
+                            omit the preimage for deletes
+      -C, --find-copies[=<n>]
+                            detect copies
+      --[no-]find-copies-harder
+                            use unmodified files as source to find copies
+      --no-renames          disable rename detection
+      --[no-]rename-empty   use empty blobs as rename source
+      --[no-]follow         continue listing the history of a file beyond renames
+      -l <n>                prevent rename/copy detection if the number of rename/copy targets exceeds given limit
+
+  Diff algorithm options
+      --minimal             produce the smallest possible diff
+      -w, --ignore-all-space
+                            ignore whitespace when comparing lines
+      -b, --ignore-space-change
+                            ignore changes in amount of whitespace
+      --ignore-space-at-eol ignore changes in whitespace at EOL
+      --ignore-cr-at-eol    ignore carrier-return at the end of line
+      --ignore-blank-lines  ignore changes whose lines are all blank
+      -I, --[no-]ignore-matching-lines <regex>
+                            ignore changes whose all lines match <regex>
+      --[no-]indent-heuristic
+                            heuristic to shift diff hunk boundaries for easy reading
+      --patience            generate diff using the "patience diff" algorithm
+      --histogram           generate diff using the "histogram diff" algorithm
+      --diff-algorithm <algorithm>
+                            choose a diff algorithm
+      --anchored <text>     generate diff using the "anchored diff" algorithm
+      --word-diff[=<mode>]  show word diff, using <mode> to delimit changed words
+      --word-diff-regex <regex>
+                            use <regex> to decide what a word is
+      --color-words[=<regex>]
+                            equivalent to --word-diff=color --word-diff-regex=<regex>
+      --[no-]color-moved[=<mode>]
+                            moved lines of code are colored differently
+      --[no-]color-moved-ws <mode>
+                            how white spaces are ignored in --color-moved
+
+  Other diff options
+      --[no-]relative[=<prefix>]
+                            when run from subdir, exclude changes outside and show relative paths
+      -a, --[no-]text       treat all files as text
+      -R                    swap two inputs, reverse the diff
+      --[no-]exit-code      exit with 1 if there were differences, 0 otherwise
+      --[no-]quiet          disable all output of the program
+      --[no-]ext-diff       allow an external diff helper to be executed
+      --[no-]textconv       run external text conversion filters when comparing binary files
+      --ignore-submodules[=<when>]
+                            ignore changes to submodules in the diff generation
+      --submodule[=<format>]
+                            specify how differences in submodules are shown
+      --ita-invisible-in-index
+                            hide 'git add -N' entries from the index
+      --ita-visible-in-index
+                            treat 'git add -N' entries as real in the index
+      -S <string>           look for differences that change the number of occurrences of the specified string
+      -G <regex>            look for differences that change the number of occurrences of the specified regex
+      --pickaxe-all         show all changes in the changeset with -S or -G
+      --pickaxe-regex       treat <string> in -S as extended POSIX regular expression
+      -O <file>             control the order in which files appear in the output
+      --rotate-to <path>    show the change in the specified path first
+      --skip-to <path>      skip the output to the specified path
+      --find-object <object-id>
+                            look for differences that change the number of occurrences of the specified object
+      --diff-filter [(A|C|D|M|R|T|U|X|B)...[*]]
+                            select files by diff type
+      --output <file>       output to a specific file
+
+✻ Crunched for 3m 42s
+
+──────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────────
+  Showing detailed transcript · ctrl+o to toggle
